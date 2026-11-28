@@ -101,7 +101,7 @@ Set-Content -Path (Join-Path $Base 'tailscale-antes.json') -Value $serveAntes -E
 Linea; Write-Host '1. Servidor UCO'
 $t = Get-ScheduledTask -TaskName $TareaUCO -ErrorAction SilentlyContinue
 if ($t) { OK "La tarea «$TareaUCO» ya existe (estado: $($t.State)). No se cambia." }
-elseif (-not (Test-Path $arr)) { Aviso "No existe $arr: no se puede crear el arranque sin reinstalar. Avísame y lo vemos." }
+elseif (-not (Test-Path $arr)) { Aviso "No existe $($arr): no se puede crear el arranque sin reinstalar. Avísame y lo vemos." }
 else {
   $xmlUCO = Join-Path $Base 'tarea.xml'
   if (Test-Path $xmlUCO) { $o = & schtasks.exe /Create /TN $TareaUCO /XML $xmlUCO /F 2>&1; if ($LASTEXITCODE -ne 0) { Fallo "No se pudo crear la tarea: $o" } }
@@ -138,7 +138,8 @@ Unblock-File $Exe
 $argAcc = "-dir `"$DirAcc`" -destino http://127.0.0.1:$puerto -nombres $Nombres"
 Write-Host ''
 Write-Host 'Se abrirá el navegador una vez por cada nombre (2 veces). En cada página:'
-Write-Host "  · entra con la MISMA cuenta de Tailscale que este PC ($($st.User."$($st.Self.UserID)".LoginName))"
+$cuenta = ''; try { $cuenta = $st.User.PSObject.Properties[[string]$st.Self.UserID].Value.LoginName } catch {}
+Write-Host "  · entra con la MISMA cuenta de Tailscale que este PC ($cuenta)"
 Write-Host '  · pulsa «Connect» para añadir el equipo.'
 Write-Host ''
 $p = Start-Process -FilePath $Exe -ArgumentList "-alta $argAcc" -NoNewWindow -Wait -PassThru
