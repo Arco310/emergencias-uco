@@ -1,0 +1,18 @@
+Gestor de Emergencias UCO · Accesos propios y arranque automático
+================================================================
+
+1. Descomprime este ZIP en una carpeta (por ejemplo, Descargas\accesos-uco).
+2. Doble clic en instalar-accesos.bat y acepta el aviso de Windows.
+3. Se abrirá el navegador dos veces: entra con tu cuenta de Tailscale y pulsa «Connect».
+4. Si aparece la pregunta sobre KSP, elige la opción que prefieras (o N para no tocarlo).
+
+Resultado:
+ - UCO:      https://acceso-servidor-uco.tailb6d0d2.ts.net/  (nombre propio, puerto 443)
+ - UCO:      https://desktop-g5s6ch9.tailb6d0d2.ts.net/      (el de siempre: los móviles vuelven a sincronizar)
+ - KSP:      https://encendido-servidor-ksp.tailb6d0d2.ts.net/ (sin cambios)
+
+No cambia el nombre del PC en Tailscale ni sus Funnel, no reinstala el servidor UCO y no borra datos.
+Registro: C:\ProgramData\GestorUCO\instalar-accesos.log
+
+Para quitarlo: schtasks /Delete /TN "GestorUCO Acceso Tailscale" /F, borrar
+C:\ProgramData\GestorUCO\acceso-tailscale y eliminar los dos equipos en login.tailscale.com/admin/machines.
