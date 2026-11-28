@@ -134,8 +134,9 @@ func darDeAlta(lista []string) int {
 }
 
 func altaNodo(nombre string) error {
+	// Sin Close: en Windows puede quedarse esperando; el proceso termina con os.Exit al acabar el alta
+	// y el estado del nodo ya está guardado en disco en cuanto inicia sesión.
 	s := nuevoNodo(nombre, registro(nombre))
-	defer s.Close()
 	if err := s.Start(); err != nil {
 		return err
 	}
