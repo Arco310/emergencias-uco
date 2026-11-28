@@ -142,8 +142,9 @@ $cuenta = ''; try { $cuenta = $st.User.PSObject.Properties[[string]$st.Self.User
 Write-Host "  · entra con la MISMA cuenta de Tailscale que este PC ($cuenta)"
 Write-Host '  · pulsa «Connect» para añadir el equipo.'
 Write-Host ''
-$p = Start-Process -FilePath $Exe -ArgumentList "-alta $argAcc" -NoNewWindow -Wait -PassThru
-if ($p.ExitCode -ne 0) { Fallo 'No se completó el alta de los nombres en Tailscale. Vuelve a ejecutar este instalador.' }
+# Con el operador & solo se espera a acceso-uco.exe (Start-Process -Wait esperaría también al navegador que abre)
+& $Exe -alta -dir $DirAcc -destino "http://127.0.0.1:$puerto" -nombres $Nombres
+if ($LASTEXITCODE -ne 0) { Fallo 'No se completó el alta de los nombres en Tailscale. Vuelve a ejecutar este instalador.' }
 Crear-Tarea $TareaAcc (Xml-Tarea "Acceso Tailscale propio del servidor UCO (acceso-servidor-uco y desktop-g5s6ch9). Estado en $DirAcc" $Exe $argAcc $DirAcc $SYSTEM (Arranque 'PT45S'))
 Start-ScheduledTask -TaskName $TareaAcc
 OK "Tarea «$TareaAcc» creada y en marcha: arrancará al encender el equipo."
