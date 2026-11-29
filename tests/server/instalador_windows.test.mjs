@@ -34,11 +34,11 @@ test('instalador para Windows: instala, arranca, publica, informa del estado y d
   const r = correr('instalar.mjs', e, p, { UCO_OPCIONES: opc });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /SERVIDOR INSTALADO/);
-  assert.match(r.stdout, /https:\/\/pc-prueba\.tail1234\.ts\.net\//);
-  assert.match(r.stdout, /Responde desde Internet/);
+  assert.match(r.stdout, /https:\/\/acceso-servidor-uco\.tail1234\.ts\.net\//);
+  assert.match(r.stdout, /Responde: https:\/\/acceso-servidor-uco\.tail1234\.ts\.net\//);
   // Archivos instalados
   for (const f of ['servidor/server.mjs', 'app/index.html', 'app/sw.js', 'datos', 'DIRECCION.txt']) assert.ok(existsSync(join(e.base, f)), f);
-  assert.match(readFileSync(join(e.base, 'DIRECCION.txt'), 'utf8'), /Dirección: https:\/\/pc-prueba\.tail1234\.ts\.net\//);
+  assert.match(readFileSync(join(e.base, 'DIRECCION.txt'), 'utf8'), /Dirección: https:\/\/acceso-servidor-uco\.tail1234\.ts\.net\//);
   // Servidor central: la app ya conoce la dirección; falta activarlo una vez con el código de administración
   assert.match(r.stdout, /la aplicación ya la conoce/);
   assert.match(r.stdout, /Falta activar el servidor central/);
@@ -63,7 +63,7 @@ test('instalador para Windows: instala, arranca, publica, informa del estado y d
   const ordenes = readFileSync(e.log, 'utf8');
   assert.match(ordenes, /schtasks \/Create \/TN GestorUCO Servidor \/XML .*tarea\.xml \/F/);
   assert.match(ordenes, /tailscale up --unattended/, 'inicia sesión en Tailscale si hace falta');
-  assert.match(ordenes, new RegExp('tailscale funnel --bg ' + p), 'publica el puerto del servidor con HTTPS');
+  assert.doesNotMatch(ordenes, /tailscale funnel/, 'no toca el Funnel del PC (lo publica el acceso propio de UCO)');
   assert.match(ordenes, /powercfg \/change standby-timeout-ac 0/, 'evita la suspensión solo porque opciones.json lo autoriza');
   // El servidor funciona de verdad con esos argumentos
   const salud = await (await fetch('http://127.0.0.1:' + p + '/api/v1/salud')).json();
@@ -93,7 +93,7 @@ test('instalador para Windows: si el puerto está ocupado por otro programa, usa
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, new RegExp('puerto ' + (p + 1)));
     assert.match(readFileSync(join(e.base, 'arrancar.cmd'), 'utf8'), new RegExp('--port ' + (p + 1)));
-    assert.match(readFileSync(e.log, 'utf8'), new RegExp('tailscale funnel --bg ' + (p + 1)));
+    assert.doesNotMatch(readFileSync(e.log, 'utf8'), /tailscale funnel --bg/);
     assert.match(readFileSync(e.log, 'utf8'), /tailscale set --unattended/, 'con sesión ya iniciada solo activa el modo desatendido');
     assert.doesNotMatch(readFileSync(e.log, 'utf8'), /powercfg/, 'sin autorización no se cambia la suspensión');
   } finally {
