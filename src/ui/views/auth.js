@@ -2,7 +2,7 @@
 import { G, A, F } from '../state.js';
 import { esc, toast, openSheet, closeSheet, refreshSheets, pickFile, readText, copyText, fieldsHtml, readForm } from '../dom.js';
 import { icon } from '../icons.js';
-import { APP_NAME, APP_VERSION } from '../../core/defaults.js';
+import { APP_NAME, APP_VERSION, MIN_PASSWORD } from '../../core/defaults.js';
 
 const logo = () => `<svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><rect width="48" height="48" rx="11" fill="#B71C1C"/><path d="M20 9h8v11h11v8H28v11h-8V28H9v-8h11z" fill="#fff"/></svg>`;
 let users = null; let setupDone = null; let recoveryShown = null; let modoLocal = false; let consultando = false;
@@ -22,6 +22,9 @@ export function renderAuth() {
     }
     const r = core.centralRemoto;
     if (r && r.org && !modoLocal) return centralLoginView(r);
+    // Sin servidor central (sin conexión o sin activar): no se obliga a crear un usuario. Lo primero es
+    // reintentar para entrar con un usuario existente; configurar el dispositivo es una opción aparte.
+    if (!modoLocal) return sinServidorView(r);
     return setupView(r);
   }
   if (users === null) { core.repo.listUsersPublic().then(u => { users = u.filter(x => x.activo); G.render(); }); return `<div class="splash">${logo()}<p>Cargando…</p></div>`; }
@@ -57,9 +60,31 @@ function centralLoginView(r) {
       <details class="small"><summary>Nombre de este dispositivo (opcional)</summary>${fieldsHtml([{ name: 'dev', label: 'Nombre del dispositivo', placeholder: 'p. ej. Tablet puesto de mando' }])}</details>
       <button class="btn primary block">${icon('llave')}<span>Entrar</span></button>
     </form>
+    <div class="row center gap wrap"><button type="button" class="btn ghost sm" data-a="auth.olvidoCentral">He olvidado la contraseña</button></div>
     <p class="muted center small">Usa el usuario y la contraseña que te ha dado el administrador. La primera vez se descargan los datos del servidor central; después también funciona sin conexión.</p>
     ${enlacesServidor(r)}
     <div class="row center gap wrap"><button class="btn ghost sm" data-a="auth.local">Usar este dispositivo sin servidor central</button></div>
+  </div>`;
+}
+
+/** Dispositivo nuevo sin servidor central disponible: entrar con un usuario existente necesita conexión
+ *  la primera vez; crear un usuario en este dispositivo queda como opción secundaria. */
+function sinServidorView(r) {
+  const sinActivar = r && !r.org;
+  return `<div class="auth-box" data-sin-servidor>
+    <div class="auth-head">${logo()}<h1>${APP_NAME}</h1><p class="muted">v${APP_VERSION}</p></div>
+    ${G.preview ? `<p class="note warn">${icon('info')} Vista previa: los datos se guardan solo mientras la página esté abierta.</p>` : ''}
+    <div class="card pad">
+      <h2>${icon('llave')} Iniciar sesión</h2>
+      ${sinActivar
+        ? `<p>El servidor responde, pero su servidor central todavía no está activado, así que aún no hay usuarios con los que entrar desde aquí.</p><p class="muted small">Se activa una sola vez desde el dispositivo del administrador: Sistema → Servidor central → «Activar».</p>`
+        : `<p>No se puede conectar con el servidor central. Para entrar con un usuario que ya existe, este dispositivo necesita conexión la primera vez; después también funciona sin ella.</p><p class="muted small">Comprueba la conexión a Internet y vuelve a intentarlo.</p>`}
+      <button type="button" class="btn primary block" data-a="auth.retryCentral">${icon('sync')}<span>Reintentar</span></button>
+    </div>
+    <div class="card pad small">
+      <p class="muted">${sinActivar ? 'Primer dispositivo: crea aquí el usuario administrador y, si quieres, activa el servidor central con su código.' : 'También puedes crear un usuario solo para este dispositivo y conectarlo al servidor central más tarde (Sistema → Servidor central).'}</p>
+      <button type="button" class="btn ghost block" data-a="auth.local">${icon('usuario')}<span>${sinActivar ? 'Configurar el primer dispositivo' : 'Usar este dispositivo sin servidor central'}</span></button>
+    </div>
   </div>`;
 }
 
@@ -131,7 +156,7 @@ A['auth.registro'] = () => openSheet({
     ${fieldsHtml([
       { name: 'nombre', label: 'Nombre y apellidos', required: true, autocomplete: 'name', maxlength: 80 },
       { name: 'usuario', label: 'Usuario', required: true, autocomplete: 'username', attrs: 'autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9][A-Za-z0-9._@ \\-]{1,49}"', help: 'Letras sin acentos, números, punto, guion o @ (2 a 50 caracteres).' },
-      { name: 'p1', label: 'Contraseña (mínimo 8 caracteres)', type: 'password', required: true, autocomplete: 'new-password', attrs: 'minlength="8"' },
+      { name: 'p1', label: 'Contraseña (mínimo ' + MIN_PASSWORD + ' caracteres)', type: 'password', required: true, autocomplete: 'new-password', attrs: 'minlength="' + MIN_PASSWORD + '"' },
       { name: 'p2', label: 'Repite la contraseña', type: 'password', required: true, autocomplete: 'new-password' },
     ])}
     <button class="btn primary block">${icon('ok')}<span>Enviar solicitud</span></button></form>`,
@@ -157,13 +182,13 @@ function renderActivar() {
     ])}<button class="btn primary block">Continuar</button></form>`;
   const pin = ACT.metodo === 'pin';
   return `<form data-f="auth.activar2"><p>Hola, <b>${esc(ACT.nombre || ACT.usuario)}</b>.</p>
-    ${pin ? `<p class="muted">Elige un PIN de 6 a 12 cifras. <b>Solo valdrá en este dispositivo</b>: en otro dispositivo necesitarás otro código. Tras 5 PIN erróneos seguidos se retira y hace falta un código nuevo.</p>` : `<p class="muted">${ACT.tipo === 'restablecer' ? 'Elige tu contraseña nueva.' : 'Elige tu contraseña.'} Mínimo 8 caracteres.</p>`}
+    ${pin ? `<p class="muted">Elige un PIN de 6 a 12 cifras. <b>Solo valdrá en este dispositivo</b>: en otro dispositivo necesitarás otro código. Tras 5 PIN erróneos seguidos se retira y hace falta un código nuevo.</p>` : `<p class="muted">${ACT.tipo === 'restablecer' ? 'Elige tu contraseña nueva.' : 'Elige tu contraseña.'} Mínimo ${MIN_PASSWORD} caracteres.</p>`}
     ${fieldsHtml(pin ? [
       { name: 'p1', label: 'PIN nuevo', type: 'password', required: true, attrs: 'inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" autocomplete="new-password"' },
       { name: 'p2', label: 'Repite el PIN', type: 'password', required: true, attrs: 'inputmode="numeric" pattern="[0-9]{6,12}" maxlength="12" autocomplete="new-password"' },
       { name: 'dev', label: 'Nombre de este dispositivo (opcional)', placeholder: 'p. ej. Móvil de Luis' },
     ] : [
-      { name: 'p1', label: 'Contraseña nueva', type: 'password', required: true, attrs: 'minlength="8" autocomplete="new-password"' },
+      { name: 'p1', label: 'Contraseña nueva', type: 'password', required: true, attrs: 'minlength="' + MIN_PASSWORD + '" autocomplete="new-password"' },
       { name: 'p2', label: 'Repite la contraseña', type: 'password', required: true, attrs: 'autocomplete="new-password"' },
       { name: 'dev', label: 'Nombre de este dispositivo (opcional)' },
     ])}
@@ -202,7 +227,25 @@ F['auth.central'] = async form => {
 };
 A['auth.local'] = () => { modoLocal = true; G.render(); };
 A['auth.usarCentral'] = () => { modoLocal = false; G.render(); };
-A['auth.retryCentral'] = async () => { await G.core.consultarCentral(); G.render(); };
+A['auth.retryCentral'] = async () => {
+  toast('Conectando con el servidor central…');
+  await G.core.consultarCentral().catch(() => null);
+  const r = G.core.centralRemoto;
+  if (!(r && r.org)) toast(r ? 'El servidor central aún no está activado' : 'Sigue sin conexión con el servidor central', 'error');
+  G.render();
+};
+/** Contraseña olvidada en un dispositivo nuevo: la clave de recuperación es del dispositivo donde se creó el usuario */
+A['auth.olvidoCentral'] = () => openSheet({
+  title: 'He olvidado la contraseña', size: 's',
+  render: () => `<div data-olvido>
+    <p>Las contraseñas no se guardan en ningún sitio, así que no se pueden consultar: se pone una nueva.</p>
+    <ul>
+      <li><b>Si tienes administrador:</b> pídele que te ponga una contraseña nueva (Sistema → Usuarios y roles)${G.core.centralRemoto && G.core.centralRemoto.modo === 'servidor' ? ' o que te dé un código de activación y usa «Tengo un código de activación»' : ''}.</li>
+      <li><b>Si eres el administrador:</b> abre la aplicación en el dispositivo donde se creó tu usuario y usa allí «He olvidado la contraseña» con la clave de recuperación.</li>
+    </ul>
+    <button type="button" class="btn primary block" data-a="sheet.close">Entendido</button>
+  </div>`,
+});
 A['auth.copyRec'] = () => copyText(recoveryShown);
 A['auth.recDone'] = async () => {
   if (!document.getElementById('recok').checked) { toast('Confirma que has guardado la clave de recuperación', 'error'); return; }

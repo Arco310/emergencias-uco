@@ -4,7 +4,9 @@ import { clone } from './util.js';
 import { tiposAvisoIncidentes } from './incidentes.js';
 
 export const APP_NAME = 'Gestor de Emergencias UCO';
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.5.1';
+/** Longitud mínima de las contraseñas de usuario (local y servidor central) */
+export const MIN_PASSWORD = 6;
 export const SCHEMA_VERSION = 1;
 
 /**

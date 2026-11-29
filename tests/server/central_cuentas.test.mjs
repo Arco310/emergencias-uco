@@ -53,7 +53,7 @@ test('activación única: el primer administrador crea el espacio con el código
   const r0 = await A.consultarCentral();
   assert.equal(r0.org, null, 'servidor sin activar');
   await A.setup({ usuario: 'jefe', nombre: 'Jefa de guardia', password: 'clave-jefa-1' });
-  assert.equal(A.minPassword(), 8, 'con servidor central accesible se exigen 8 caracteres');
+  assert.equal(A.minPassword(), 6, 'mínimo de 6 caracteres también con servidor central (1.5.1)');
   await rechaza(A.centralActivar({ codigo: 'XXXXX-XXXXX-XXXXX-XXXXX', password: 'clave-jefa-1', modo: 'cifrado' }), /incorrecto/i);
   await rechaza(A.centralActivar({ codigo: ADMIN, password: 'otra-clave', modo: 'cifrado' }), /no es correcta/);
   const m = await A.centralActivar({ codigo: ADMIN, password: 'clave-jefa-1', nombre: 'UCO pruebas', modo: 'cifrado' });

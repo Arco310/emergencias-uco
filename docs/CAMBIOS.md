@@ -3,7 +3,14 @@
 Cada versión publica a la vez la aplicación y el servidor central. Los servidores ven la versión nueva en
 Sistema → Actualizaciones y solo se instala cuando un administrador lo decide.
 
-## 1.5.0 (preparada, sin publicar · rama `mejora-1.5.0`)
+## 1.5.1 (29/11/2026)
+
+- **Dispositivo nuevo: primero iniciar sesión.** Ya no obliga a crear un usuario. Sin conexión con el servidor central muestra «Iniciar sesión» con «Reintentar»; configurar el dispositivo sin servidor queda como opción aparte.
+- **«He olvidado la contraseña»** también en el inicio de sesión de un dispositivo nuevo (explica cómo poner una nueva).
+- **Contraseñas de al menos 6 caracteres**, también con servidor central (antes 8).
+- **Instaladores del servidor:** ya no cambian el Funnel de Tailscale del PC (lo usan otros programas). UCO se publica con su acceso propio (`acceso-servidor-uco` y `desktop-g5s6ch9`). Si un instalador anterior lo cambió, ofrecen dejarlo como estaba. El desinstalador tampoco lo toca.
+
+## 1.5.0
 
 **Mapa: capas, filtros, sectores y puntos**
 - **Capas y filtros:**

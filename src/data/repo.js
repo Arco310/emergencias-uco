@@ -2,7 +2,7 @@
 // operaciones de preventivos, archivos (planos), auditoría y copias de seguridad.
 import { uid, now, b64, unb64, stableStringify, AppError, clone, base32, randomBytes } from '../core/util.js';
 import * as K from '../core/crypto.js';
-import { defaultGlobalConfig, SCHEMA_VERSION, APP_VERSION } from '../core/defaults.js';
+import { defaultGlobalConfig, SCHEMA_VERSION, APP_VERSION, MIN_PASSWORD } from '../core/defaults.js';
 import { defaultRoles, permsOf, PERM_KEYS, permisosEfectivos } from '../core/perms.js';
 import { ESQUEMA_DATOS } from './migraciones.js';
 import { cambioContenido, versionarPlantilla } from '../core/templates.js';
@@ -539,8 +539,8 @@ async function verifyPayload(p) {
   if (h !== p.integridad) throw new AppError('La copia está dañada o ha sido modificada (integridad no válida)');
 }
 function unwrapB64(w) { return w ? { ...w, salt: typeof w.salt === 'string' ? unb64(w.salt) : w.salt, iv: typeof w.iv === 'string' ? unb64(w.iv) : w.iv, ct: typeof w.ct === 'string' ? unb64(w.ct) : w.ct } : null; }
-/** Con servidor central (acceso público por Internet) se exigen al menos 8 caracteres */
-export function validatePassword(p, min = 6) {
+/** Longitud mínima de contraseña (MIN_PASSWORD, también con servidor central) */
+export function validatePassword(p, min = MIN_PASSWORD) {
   if (String(p || '').length < min) throw new AppError('La contraseña debe tener al menos ' + min + ' caracteres');
 }
 function normUser(u) { return String(u || '').trim().toLowerCase().replace(/\s+/g, '.'); }

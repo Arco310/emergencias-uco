@@ -4,7 +4,7 @@ import { G, A, F, CH, filt } from '../state.js';
 import { esc, attr, openSheet, closeSheet, refreshSheets, toast, confirmDlg, fieldsHtml, readForm, chip, empty, btn, tabs, copyText, saveFile, pickFile, readText, readBytes, fileStamp, safeName, systemNotify } from '../dom.js';
 import { icon, unitSvg } from '../icons.js';
 import { now, fmtDateTime, fmtTime, fmtDur, clone, AppError, contrastText } from '../../core/util.js';
-import { APP_NAME, APP_VERSION, KPIS, CAMPOS_TARJETA, ICONOS, FORMAS, CAMPOS_PLANTILLA, DEFAULT_PLANTILLAS_UNIDAD } from '../../core/defaults.js';
+import { APP_NAME, APP_VERSION, MIN_PASSWORD, KPIS, CAMPOS_TARJETA, ICONOS, FORMAS, CAMPOS_PLANTILLA, DEFAULT_PLANTILLAS_UNIDAD } from '../../core/defaults.js';
 import { PERMISOS } from '../../core/perms.js';
 import * as C from '../../core/commands.js';
 import { unitLabel, avisoLabel, liveUnits } from '../../core/engine.js';
@@ -848,7 +848,7 @@ export function renderAccount() {
   if (c.centralMeta && c._credPend === undefined) c.repo.db.get('users', u.id).then(r => { c._credPend = !(r && r.cred && r.cred.central); G.render(); });
   return `<section class="card pad"><h2>${esc(u.nombre)}</h2><p class="muted">${esc(u.usuario)} · rol ${esc(u.rolNombre)}</p>
     <p class="small">Permisos: ${PERMISOS.filter(p => u.perms.has(p[0])).map(p => esc(p[1])).join(' · ')}</p>
-    ${c.centralMeta ? (c._credPend ? `<p class="note warn">${icon('info')} Tu cuenta aún no está disponible en otros dispositivos. Si tu contraseña tiene menos de 8 caracteres, cámbiala aquí; si no, se publicará sola la próxima vez que inicies sesión con conexión.</p>` : `<p class="note">${icon('ok')} Tu usuario y contraseña sirven en cualquier dispositivo conectado al servidor central.</p>`) : ''}</section>
+    ${c.centralMeta ? (c._credPend ? `<p class="note warn">${icon('info')} Tu cuenta aún no está disponible en otros dispositivos. Si tu contraseña tiene menos de ${MIN_PASSWORD} caracteres, cámbiala aquí; si no, se publicará sola la próxima vez que inicies sesión con conexión.</p>` : `<p class="note">${icon('ok')} Tu usuario y contraseña sirven en cualquier dispositivo conectado al servidor central.</p>`) : ''}</section>
   <section class="card pad"><h2>Cambiar contraseña</h2><form data-f="acc.pw">${fieldsHtml([
     { name: 'old', label: 'Contraseña actual', type: 'password', required: true, autocomplete: 'current-password' },
     { name: 'p1', label: 'Nueva contraseña (mínimo ' + c.minPassword() + ' caracteres)', type: 'password', required: true, autocomplete: 'new-password' },

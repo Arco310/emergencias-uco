@@ -164,18 +164,34 @@ async function main() {
   if (ts.estado !== 'Running') fallo('Tailscale no ha iniciado sesión (estado: ' + ts.estado + '). Vuelve a ejecutar el instalador.');
   ok('Tailscale conectado como ' + ts.dns);
 
-  // 4. Publicación en Internet con HTTPS (Tailscale Funnel), persistente tras reiniciar
-  let f = U.run(U.TAILSCALE, ['funnel', '--bg', String(puerto)], { eco: true });
-  for (let i = 0; i < 2 && f.code !== 0; i++) {
-    await preguntar('\nSi arriba aparece un enlace para activar Funnel (o HTTPS) en tu red de Tailscale, ábrelo, actívalo y pulsa Intro aquí: ');
-    f = U.run(U.TAILSCALE, ['funnel', '--bg', String(puerto)], { eco: true });
+  // 4. Publicación en Internet: la hace el acceso propio de UCO (tarea «GestorUCO Acceso Tailscale»,
+  //    nombres acceso-servidor-uco y desktop-g5s6ch9). El Funnel del PC NO se toca: lo usa otro programa (KSP).
+  if (puerto !== 8787) console.log('[AVISO] El servidor ha quedado en el puerto ' + puerto + ' (no en el 8787 que usa el acceso propio de UCO). Avisa antes de seguir.');
+  const dominio = ts.dns.slice(ts.dns.indexOf('.') + 1);
+  // Si un instalador anterior cambió el Funnel del PC, se ofrece dejarlo como estaba (copia: tailscale-antes.json)
+  const antesF = join(U.BASE, 'tailscale-antes.json');
+  if (!U.SIM && existsSync(antesF)) {
+    let antes = null; try { antes = JSON.parse(readFileSync(antesF, 'utf8').replace(/^\uFEFF/, '')); } catch { }
+    const ahoraTxt = U.run(U.TAILSCALE, ['serve', 'status', '--json']).out;
+    let ahora = null; try { ahora = JSON.parse(ahoraTxt); } catch { }
+    const raiz = o => { try { const w = Object.values(o.Web || {})[0]; return w && w.Handlers && w.Handlers['/'] && w.Handlers['/'].Proxy; } catch { return null; } };
+    const destAntes = antes && raiz(antes), destAhora = ahora && raiz(ahora);
+    if (destAntes && destAntes !== destAhora) {
+      console.log('\n[AVISO] El Funnel de este PC (' + ts.dns + ') apunta ahora a ' + (destAhora || 'nada') + ',');
+      console.log('        pero antes apuntaba a ' + destAntes + ' (el panel de encendido de KSP).');
+      const r = await preguntar('¿Dejarlo como estaba, apuntando a ' + destAntes + '? Afecta al acceso de KSP. (S/n): ');
+      if (!/^n/i.test(r)) {
+        const f = U.run(U.TAILSCALE, ['funnel', '--bg', destAntes], { eco: true });
+        if (f.code === 0) ok('Funnel del PC restaurado: https://' + ts.dns + '/ → ' + destAntes);
+        else console.log('[AVISO] No se pudo restaurar: ' + f.out.trim());
+      } else console.log('No se ha cambiado el Funnel del PC.');
+    } else if (destAntes) ok('El Funnel del PC (KSP) sigue como estaba: ' + destAntes);
   }
-  if (f.code !== 0) fallo('No se pudo activar Funnel. Actívalo en https://login.tailscale.com/admin/settings/features y vuelve a ejecutar el instalador.');
-  const url = 'https://' + ts.dns + '/';
-  console.log('\nComprobando la dirección pública (la primera vez el certificado puede tardar un par de minutos)…');
-  const pub = await U.esperar(() => U.salud(process.env.UCO_URL_PRUEBA || url, 8000), U.SIM ? 10 : 150, 5000);
-  if (pub) ok('Responde desde Internet: ' + url);
-  else console.log('[AVISO] Todavía no responde desde Internet. Espera unos minutos y comprueba con estado-servidor.bat.');
+  const url = 'https://acceso-servidor-uco.' + dominio + '/';
+  console.log('\nComprobando la dirección de UCO (puede tardar hasta un minuto)…');
+  const pub = await U.esperar(() => U.salud(process.env.UCO_URL_PRUEBA || url, 8000), U.SIM ? 10 : 20, 3000);
+  if (pub) ok('Responde: ' + url + ' (y https://desktop-g5s6ch9.' + dominio + '/)');
+  else console.log('[AVISO] ' + url + ' todavía no responde. Comprueba que la tarea «GestorUCO Acceso Tailscale» está en marcha.');
 
   // 5. Evitar la suspensión del equipo enchufado: solo con permiso (respuesta en opciones.json o pregunta)
   let evitar = OPC.evitarSuspension;

@@ -88,8 +88,11 @@ class App:
             if all(self.pg.input_value(sel) == val for sel, val in pares): return
         raise AssertionError('los campos no conservan lo escrito: ' + ', '.join(sel for sel, val in pares if self.pg.input_value(sel) != val))
     def setup(self, nombre, usuario, pw, dev, code, codigo=None):
-        self.goto(); self.pg.wait_for_selector('form[data-f="auth.setup"], form[data-f="auth.central"]', timeout=20000)
-        if self.pg.locator('form[data-f="auth.central"]').count():
+        self.goto(); self.pg.wait_for_selector('form[data-f="auth.setup"], form[data-f="auth.central"], [data-sin-servidor]', timeout=20000)
+        if self.pg.locator('[data-sin-servidor]').count():
+            # 1.5.1: sin servidor central no se obliga a crear usuario; configurar el dispositivo es opción aparte
+            self.pg.click('[data-sin-servidor] [data-a="auth.local"]'); self.pg.wait_for_selector('form[data-f="auth.setup"]')
+        elif self.pg.locator('form[data-f="auth.central"]').count():
             # el servidor central ya está activo: este dispositivo se configura sin él
             self.pg.click('[data-a="auth.local"]'); self.pg.wait_for_selector('form[data-f="auth.setup"]')
         self.rellenar([('#f_nombre', nombre), ('#f_usuario', usuario), ('#f_p1', pw), ('#f_p2', pw), ('#f_dev', dev), ('#f_code', code)] + ([('#f_codigo', codigo)] if codigo else []))

@@ -1,6 +1,7 @@
 // Usuarios y permisos del servidor central (modo servidor, 1.4.0). Todo se guarda en el servidor, que es
 // quien comprueba los permisos; esta pantalla solo los muestra y los pide.
 import { G, A, F, CH, filt } from '../state.js';
+import { MIN_PASSWORD } from '../../core/defaults.js';
 import { esc, attr, openSheet, closeSheet, refreshSheets, toast, confirmDlg, fieldsHtml, readForm, chip, empty, btn, tabs, copyText } from '../dom.js';
 import { icon } from '../icons.js';
 import { fmtDateTime } from '../../core/util.js';
@@ -168,7 +169,7 @@ A['us.nuevo'] = () => openSheet({
     { name: 'nombre', label: 'Nombre y apellidos', required: true, maxlength: 80 },
     { name: 'usuario', label: 'Usuario', required: true, attrs: 'autocapitalize="none" spellcheck="false"', help: 'Letras sin acentos, números, punto, guion o @.' },
     { name: 'metodo', label: 'Forma de entrar', type: 'select', options: [['password', 'Con contraseña'], ['pin', 'Sin contraseña: código de un solo uso + PIN en su dispositivo']], attrs: 'data-c="us.metodoAlta"' },
-    `<div data-pw>${fieldsHtml([{ name: 'pw', label: 'Contraseña inicial (mínimo 8; vacío = se le dará un código para que la elija)', type: 'password', autocomplete: 'new-password' }])}</div>`,
+    `<div data-pw>${fieldsHtml([{ name: 'pw', label: 'Contraseña inicial (mínimo ' + MIN_PASSWORD + '; vacío = se le dará un código para que la elija)', type: 'password', autocomplete: 'new-password' }])}</div>`,
     { name: 'perfil', label: 'Perfil de permisos', type: 'select', options: [['', 'Sin perfil (ningún permiso)'], ...D.perfiles.map(p => [p.id, p.nombre])], value: 'rol_operador' },
   ], { metodo: 'password', perfil: 'rol_operador' })}
   <div class="row end gap"><button type="button" class="btn ghost" data-a="sheet.close">Cancelar</button><button class="btn primary">Crear</button></div></form>`,

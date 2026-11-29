@@ -3,7 +3,7 @@
 import { Repo } from '../data/repo.js';
 import { SyncManager, newSecret, decodeJoinCode, encodeJoinCode, normServer } from '../data/sync.js';
 import { CentralSync } from '../data/central.js';
-import { APP_VERSION, DEFAULT_TIPOS_RECURSO, DEFAULT_PLANTILLAS_UNIDAD } from '../core/defaults.js';
+import { APP_VERSION, MIN_PASSWORD, DEFAULT_TIPOS_RECURSO, DEFAULT_PLANTILLAS_UNIDAD } from '../core/defaults.js';
 import { SERVIDOR_CENTRAL } from '../config/servidor.js';
 import { Engine } from '../core/engine.js';
 import { HLC } from '../core/hlc.js';
@@ -148,7 +148,7 @@ export class AppCore {
   }
   /** Solicitud de cuenta desde la pantalla de inicio de sesión: queda pendiente de aprobación */
   async registrarse({ usuario, nombre, password }) {
-    if (String(password || '').length < 8) throw new AppError('La contraseña debe tener al menos 8 caracteres');
+    if (String(password || '').length < MIN_PASSWORD) throw new AppError('La contraseña debe tener al menos ' + MIN_PASSWORD + ' caracteres');
     const d = await this._destinoCentral();
     try { return await this.central.registrar({ server: d.server, org: d.org, usuario, nombre, password }); }
     catch (e) { if (e.code === 'red') throw new AppError('Sin conexión con el servidor central: el registro necesita conexión'); throw e; }
@@ -162,7 +162,7 @@ export class AppCore {
   async activarCuenta({ usuario, codigo, pin = null, password = null, dispositivo = '' }) {
     const d = await this._destinoCentral();
     if (pin != null && !/^\d{6,12}$/.test(String(pin))) throw new AppError('El PIN debe tener entre 6 y 12 cifras');
-    if (password != null && String(password).length < 8) throw new AppError('La contraseña debe tener al menos 8 caracteres');
+    if (password != null && String(password).length < MIN_PASSWORD) throw new AppError('La contraseña debe tener al menos ' + MIN_PASSWORD + ' caracteres');
     const cred = pin != null ? Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('') : null;
     if (dispositivo) await this.repo.saveDevice({ nombre: dispositivo });
     const acc = await this.central.activar({ server: d.server, org: d.org, usuario, codigo, dev: this.device.id, devNombre: dispositivo || this.device.nombre || '', cred, password });
@@ -186,7 +186,7 @@ export class AppCore {
   async crearUsuarioServidor({ usuario, nombre, metodo = 'password', password = null, perfil = null, ajustes = null, alcance = null }) {
     const body = { usuario, nombre, metodo, perfil, ajustes, alcance };
     if (metodo === 'password' && password) {
-      if (String(password).length < 8) throw new AppError('La contraseña debe tener al menos 8 caracteres');
+      if (String(password).length < MIN_PASSWORD) throw new AppError('La contraseña debe tener al menos ' + MIN_PASSWORD + ' caracteres');
       const { cuentaDerivar, CUENTA_ITER } = await import('../core/crypto.js');
       const salt = crypto.getRandomValues(new Uint8Array(16)); const iter = this.central.cuentaIter || CUENTA_ITER;
       body.pw = { salt: b64(salt), iter, verif: (await cuentaDerivar(password, salt, iter)).verif };
@@ -232,7 +232,7 @@ export class AppCore {
     this._sesiones = await this.repo.sesionesCentral(); await this._refrescarPermisos();
     // Bajas del espacio central que una migración local hubiera vuelto a añadir: se aplican de nuevo
     if (this.centralMeta) await this._centralConfig([]).catch(e => console.warn('Configuración central', e));
-    this.repo.minPassword = this.centralMeta || this.centralRemoto ? 8 : 6;
+    this.repo.minPassword = MIN_PASSWORD;
     if (this.centralMeta) { this.central.start(); this.centralDisponibles().then(x => { this.centralDisp = x; this.emit('central', {}); }).catch(() => { }); }
     this.emit('session', {});
     if (!this.centralMeta) this.consultarCentral(); // ¿hay un espacio central al que conectar este dispositivo?
@@ -647,7 +647,7 @@ export class AppCore {
     try { this.centralRemoto = srv ? await this.central.consultar(srv) : null; }
     catch { this.centralRemoto = null; }
     this.centralConsultado = true;
-    if (this.centralRemoto) this.repo.minPassword = 8;
+    if (this.centralRemoto) this.repo.minPassword = MIN_PASSWORD;
     this.emit('central', {});
     return this.centralRemoto;
   }
@@ -721,7 +721,7 @@ export class AppCore {
     return r;
   }
   /** Longitud mínima de contraseña: 8 con servidor central (acceso por Internet) */
-  minPassword() { return this.repo.minPassword || 6; }
+  minPassword() { return this.repo.minPassword || MIN_PASSWORD; }
   _needCentral() { if (!this.can('central.gestionar')) throw new AppError('No tienes permiso para configurar el servidor central', 'permiso'); }
   async _acceder(server, org, usuario, password) {
     try { return await this.central.acceder({ server, org, usuario, password }); }
@@ -739,7 +739,7 @@ export class AppCore {
     this.centralMeta = await this.central.unirConSecreto({ server, org, secret, nombre, pruebas, sesion });
     await this.repo.setOrgWrap(secret);
     await this.repo.setCentralPointer({ server: this.centralMeta.server, org, pruebas: !!this.centralMeta.pruebas, nombre: this.centralMeta.nombre });
-    this.repo.minPassword = 8;
+    this.repo.minPassword = MIN_PASSWORD;
   }
   async _descargarCentral() {
     const st = await this.central.syncNow();
@@ -798,7 +798,7 @@ export class AppCore {
   }
   /** Publica la cuenta del usuario que acaba de entrar si aún no lo estaba (usuarios anteriores al servidor central) */
   async _provisionarCuenta(password) {
-    if (!this.centralMeta || !this.user || String(password).length < 8) return;
+    if (!this.centralMeta || !this.user || String(password).length < MIN_PASSWORD) return;
     const u = await this.repo.db.get('users', this.user.id);
     if (!u || (u.cred && u.cred.central)) return;
     await this.central.guardarCuenta(u.usuario, password);
@@ -809,7 +809,7 @@ export class AppCore {
   async centralActivar({ codigo, password, nombre = 'Gestor de Emergencias UCO', modo = 'servidor' }) {
     this._needCentral();
     if (!(await this.repo.verifyPassword(password))) throw new AppError('Tu contraseña no es correcta');
-    if (String(password).length < 8) throw new AppError('Para activar el servidor central tu contraseña debe tener al menos 8 caracteres: cámbiala antes en Sistema → Mi cuenta');
+    if (String(password).length < MIN_PASSWORD) throw new AppError('Para activar el servidor central tu contraseña debe tener al menos ' + MIN_PASSWORD + ' caracteres: cámbiala antes en Sistema → Mi cuenta');
     const c = await this.consultarCentral();
     if (!c) throw new AppError('Sin conexión con el servidor central');
     if (c.org) throw new AppError('El servidor central ya está activado: conecta este dispositivo con tu usuario y contraseña');
@@ -819,7 +819,7 @@ export class AppCore {
     const m = await this.central.crear({ server: c.server, nombre, codigo, principal: true, admin, dev: this.device.id });
     await this.repo.setOrgWrap(m.secretBytes);
     await this.repo.setCentralPointer({ server: m.server, org: m.org, pruebas: m.pruebas, nombre: m.nombre });
-    this.centralMeta = await this.central.meta(); this.repo.minPassword = 8;
+    this.centralMeta = await this.central.meta(); this.repo.minPassword = MIN_PASSWORD;
     if (this.modoServidor()) {
       await this._guardarSesion(this.user.id, m.sesion);
       const u = await this.repo.marcarCuentaPublicada(this.user.id);

@@ -21,7 +21,7 @@ import { crearModoServidor, cuentaUid } from './espacio-servidor.mjs';
 // Node 18: WebCrypto global (lo usan las funciones de cifrado compartidas con la aplicación)
 if (!globalThis.crypto) globalThis.crypto = crypto.webcrypto;
 
-const VERSION = '1.5.0';
+const VERSION = '1.5.1';
 /** Versión mínima de la aplicación compatible con este servidor (las anteriores deben actualizarse) */
 // 1.5.0: hay operaciones nuevas (informes, revisiones de incoherencias, puntos del plano) que una app anterior
 // no sabe aplicar y mostraría como conflictos: los dispositivos deben actualizarse para sincronizar (lo hacen al abrir)
